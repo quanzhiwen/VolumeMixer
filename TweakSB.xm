@@ -154,10 +154,23 @@ static void VMStartURLServer(void){
                     }
                 }
             }
+            // Respond before touching the UI so the Shortcut returns at once;
+            // building the panel on the main thread must not delay the reply.
+            const char *resp = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK";
+            ssize_t w = write(c, resp, strlen(resp));
+            (void)w;
+            close(c);
+
             NSString *act = [action copy];
             dispatch_async(dispatch_get_main_queue(), ^{
+                // "show" must build the panel; "hide"/"toggle" only need it when
+                // it already exists, so a cold panel pays no lazy-init cost.
+                BOOL isShow = [act isEqualToString:@"show"];
+                if(!isShow && !hudWindow){
+                    return;
+                }
                 showHUDWindowSB();
-                if([act isEqualToString:@"show"]){
+                if(isShow){
                     [hudWindow showWindow];
                 }
                 else if([act isEqualToString:@"hide"]){
@@ -167,10 +180,6 @@ static void VMStartURLServer(void){
                     [hudWindow changeVisibility];
                 }
             });
-            const char *resp = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK";
-            ssize_t w = write(c, resp, strlen(resp));
-            (void)w;
-            close(c);
         }
     });
 }

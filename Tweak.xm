@@ -340,35 +340,6 @@ static NSString *type_strings[] = {
 }
 %end //AVPlayer
 
-#pragma mark AVAudioSession
-%hook AVAudioSession
-- (BOOL)setActive:(BOOL)active withOptions:(AVAudioSessionSetActiveOptions)options error:(NSError **)outError{
-    BOOL audioMixEnabled = [g_defaults objectForKey:kPrefAudioMixEnabledKey] ? [g_defaults boolForKey:kPrefAudioMixEnabledKey] : NO;
-    if(!audioMixEnabled){
-        return %orig;
-    }
-
-    NSString *category = self.category;
-    NSLog(@"mlyx AVAudio category %@, options %u", category, (unsigned int)options);
-
-    //听歌识曲
-    if([category isEqualToString:@"AVAudioSessionCategoryPlayAndRecord"] || [category isEqualToString:@"AVAudioSessionCategoryRecord"]){
-        return %orig;
-    }
-
-    if([[g_defaults objectForKey:kPrefAudiomixAppsKey] containsObject:NSBundle.mainBundle.bundleIdentifier]){
-        //Choose Playback Mode App to Fix that [Recommend: Music App]
-        [self setCategory:AVAudioSessionCategoryPlayback withOptions:0 error:outError];
-    }
-    else{
-        //AudioMix Enabled App Will NOT Show Up in ControlCenter and LockScreen MediaPlayer
-        [self setCategory:category withOptions:2 error:outError];
-    }
-
-    return %orig;
-}
-%end //AVAudioSession
-
 #pragma mark AVSampleBufferAudioRenderer
 %hook AVSampleBufferAudioRenderer
 + (instancetype)alloc{

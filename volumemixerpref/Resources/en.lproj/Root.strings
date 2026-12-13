@@ -1,5 +1,4 @@
 "CHOOSE_ENABLED_APP"="Choose Enabled App";
-"CHOOSE_AUDIO_MIX_MUSIC_APP"="Choose Music App";
 "AUTHOR"="Author";
 "BETA_ALERT_TITLE"="Read before using!!!";
 "BETA_ALERT"="This tweak does NOT control volume from system side. Instead, it hooks several audio APIs used by Apps to achieve the control of volume. It doesn't modify files on your device. But the runtime modification is detectable. Few Apps(games) may consider it as illegal. Use it AT YOUR OWN RISK";
@@ -11,12 +10,6 @@
 "BY_VOLUME_BUTTON"="By Volume Button";
 "BY_ACTIVATOR"="By Activator";
 "CONTROLCENTER"="By Control Center Module";
-"ENABLE_AUDIO_MIX"="Audio Mix";
-"AUDIO_MIX_CREDIT"="Prevent music apps from being interrupted.(This will NOT make two \"music\" mode apps play simultaneously)
-With Audio Mix Option on, apps will not show up in ControlCenter/LockScreen. Manually choose your music apps to fix that. 
-Credit: onewayticket255";
-"AUDIO_MIX_CREDIT_HYPERLINK_TEXT"="onewayticket255";
-"AUTHOR_AUDIO_MIX"="For Audio Mix part.";
 "WEB_AUDIO_AUDIO_UNIT"="Web Audio (Advanced)";
 "WEB_FOOTER_TEXT"="Not work on some types of web audio. Known: Youtube on web
 Turn off two web audio options if webpages stuck or failed to load.";

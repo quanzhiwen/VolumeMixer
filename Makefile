@@ -33,7 +33,7 @@ endif
 
 BUNDLE_NAME = volumemixer CCVolumeMixer
 
-volumemixer_FILES = volumemixerpref/VMPrefRootListController.m volumemixerpref/BDInfoListController.m volumemixerpref/VMLicenseViewController.m volumemixerpref/VMAuthorListController.m volumemixerpref/VMAppListController.m
+volumemixer_FILES = volumemixerpref/VMPrefRootListController.m volumemixerpref/BDInfoListController.m volumemixerpref/VMAppListController.m
 volumemixer_INSTALL_PATH = /Library/PreferenceBundles
 volumemixer_FRAMEWORKS = UIKit
 # Preferences is a private framework whose stub is not in the iOS SDK; the

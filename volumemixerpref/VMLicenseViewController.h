@@ -1,3 +1,0 @@
-@interface VMLicenseViewController : UIViewController
-
-@end

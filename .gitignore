@@ -12,3 +12,6 @@ _src/
 _*.py
 VolumeMixer-master.zip
 *.deb
+
+# local docker build helper (toolchain image for Theos)
+.theos-docker/

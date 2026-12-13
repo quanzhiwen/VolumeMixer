@@ -146,43 +146,6 @@
 			<string>com.brend0n.volumemixer/loadPref</string>
 		</dict>
 
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string></string>
-			<key>id</key>
-			<string>AUDIO_MIX_CREDIT_GROUP</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>com.apple.UIKit</string>
-			<key>key</key>
-			<string>com.brend0n.volumemixer_audioMixEnabled</string>
-			<key>label</key>
-			<string>ENABLE_AUDIO_MIX</string>
-			<key>PostNotification</key>
-			<string>com.brend0n.volumemixer/loadPref</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkListCell</string>
-			<key>defaults</key>
-			<string>com.apple.UIKit</string>
-			<key>label</key>
-			<string>CHOOSE_AUDIO_MIX_MUSIC_APP</string>
-			<key>detail</key>
-			<string>VMAppListController</string>
-			<key>key</key>
-			<string>com.brend0n.volumemixer_audiomixApps</string>
-			<key>PostNotification</key>
-			<string>com.brend0n.volumemixer/loadPref</string>
-		</dict>
-
         <dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>

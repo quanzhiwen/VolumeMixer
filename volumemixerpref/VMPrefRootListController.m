@@ -1,7 +1,5 @@
 #import "VMPrefRootListController.h"
 #import "BDInfoListController.h"
-#import "VMLicenseViewController.h"
-#import "VMAuthorListController.h"
 #import <Preferences/PSSpecifier.h>
 #import <objc/runtime.h>
 #import <notify.h>
@@ -67,13 +65,6 @@ extern UIApplication *UIApp;
         [spec setProperty:@(MIN(UIScreen.mainScreen.bounds.size.width, UIScreen.mainScreen.bounds.size.height)) forKey:@"max"];
         [spec setProperty:@(MIN(UIScreen.mainScreen.bounds.size.width, UIScreen.mainScreen.bounds.size.height)/2.) forKey:@"default"];
 
-        spec=[self specifierForID:@"AUDIO_MIX_CREDIT_GROUP"];
-        [spec setProperty:@"PSFooterHyperlinkView" forKey:@"footerCellClass"];
-        [spec setProperty:VMNSLocalizedString(@"AUDIO_MIX_CREDIT") forKey:@"headerFooterHyperlinkButtonTitle"];
-        [spec setProperty:NSStringFromRange([VMNSLocalizedString(@"AUDIO_MIX_CREDIT") rangeOfString:VMNSLocalizedString(@"AUDIO_MIX_CREDIT_HYPERLINK_TEXT")]) forKey:@"footerHyperlinkRange"];
-        [spec setProperty:[NSValue valueWithNonretainedObject:self] forKey:@"footerHyperlinkTarget"];
-        [spec setProperty:@"openOnewayticket" forKey:@"footerHyperlinkAction"];
-
         dlopen("/usr/lib/libactivator.dylib", RTLD_LAZY);
         Class la = objc_getClass("LAActivator");
         if(!la){
@@ -85,30 +76,6 @@ extern UIApplication *UIApp;
         if(!objc_getClass("CCSModuleProviderManager")){
           [[self specifierForID:@"ControlCenter"] setButtonAction:@selector(openCCSupport)];
         }
-
-        spec=[PSSpecifier emptyGroupSpecifier];
-        [_specifiers addObject:spec];
-
-        spec = [PSSpecifier preferenceSpecifierNamed:@"Licenses"
-                                              target:self
-                                                 set:NULL
-                                                 get:NULL
-                                              detail:Nil
-                                                cell:PSLinkCell
-                                                edit:Nil];
-        spec->action = @selector(showLicenses);
-        [_specifiers addObject:spec];
-
-        spec = [PSSpecifier preferenceSpecifierNamed:[[NSBundle bundleForClass:[self class]] localizedStringForKey:@"AUTHOR" value:@"Author" table:@"Root"]
-                                              target:self
-                                                 set:NULL
-                                                 get:NULL
-                                              detail:Nil
-                                                cell:PSLinkCell
-                                                edit:Nil];
-        spec->action = @selector(showAuthors);
-        [_specifiers addObject:spec];
-
   }
 
   return _specifiers;
@@ -158,19 +125,6 @@ extern UIApplication *UIApp;
   [self presentViewController:alertController animated:YES completion:nil];
 }
 
-- (void)showAuthors{
-  UIBarButtonItem *backItem = [[UIBarButtonItem alloc] initWithTitle:@"" style:UIBarButtonItemStylePlain target:nil action:nil];
-  self.navigationItem.backBarButtonItem = backItem;
-  [self.navigationController pushViewController:[[VMAuthorListController alloc] init] animated:YES];
-}
-- (void)showLicenses{
-  UIBarButtonItem *backItem = [[UIBarButtonItem alloc] initWithTitle:@"" style:UIBarButtonItemStylePlain target:nil action:nil];
-  self.navigationItem.backBarButtonItem = backItem; 
-  [self.navigationController pushViewController:[[VMLicenseViewController alloc] init] animated:TRUE];
-}
-- (void)openOnewayticket{
-  [UIApp openURL:[NSURL URLWithString:@"https://github.com/onewayticket255"]];
-}
 - (void)openActivator{
   [UIApp openURL:[NSURL URLWithString:@"cydia://package/libactivator"]];
 }
