@@ -1,7 +1,12 @@
 ifdef SIMULATOR
 export TARGET = simulator:clang:latest:8.0
 else
-export TARGET = iphone:clang:latest:7.0
+# iOS 9.0 deployment target: Theos's vercmp.mk loses the leading "7" of a
+# 7.0 deploy version under some makes (GitHub Actions' make 3.81), which makes
+# "7.0 >= 9.0" false and breaks the 32-bit ld probe in iphone.mk with
+# "LEGACYFLAGS: No such file".  9.0 skips that legacy branch everywhere; no
+# real iPhone on 7/8 runs arm64 anyway.
+export TARGET = iphone:clang:latest:9.0
 	ifeq ($(debug),0)
 		export ARCHS = armv7 arm64 arm64e
 	else

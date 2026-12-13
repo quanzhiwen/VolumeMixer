@@ -47,8 +47,19 @@ jobs:
           rm -f control.bak
           echo "PKG_VERSION=${NEW_VERSION}" >> "$GITHUB_ENV"
           echo "Version: ${BASE} -> ${NEW_VERSION}"
-          make clean
-          make package FINAL=1
+          # GNU make 3.81 (macOS runner) is broken here: a function call expanded
+          # from inside a recipe argument (patsubst'ed $(LEGACYFLAGS) in Theos)
+          # yields an empty line, which trips the "LEGACYFLAGS: No such file"
+          # recipe error. Homebrew's make 4.x handles it correctly.
+          MAKE="$(command -v make)"
+          if brew list --formula make >/dev/null 2>&1; then
+            MAKE="$(brew --prefix make)/bin/gmake"
+          elif brew install make; then
+            MAKE="$(brew --prefix make)/bin/gmake"
+          fi
+          echo "Using $("${MAKE}" --version | head -1)"
+          "${MAKE}" clean
+          "${MAKE}" package FINAL=1
 
       - name: Upload .deb artifact
         uses: actions/upload-artifact@v4
