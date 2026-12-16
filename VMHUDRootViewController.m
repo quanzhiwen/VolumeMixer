@@ -292,7 +292,9 @@ static pid_t VMRunningPidForBundle(NSString *bundleID);
     // Ask every running enabled app to re-announce itself; they respond through
     // the "register" notification handled in initServer. Apps keep announcing on
     // their own; this only shortens the wait for the ones that are mid-launch.
-    dispatch_async(dispatch_get_main_queue(), ^{
+    // Needs a runloop turn after the window is actually on screen (the first
+    // call happens while showWindow is still animating it in).
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"com.brend0n.volumemixer/queryRunning"
                                                                        object:nil
                                                                      userInfo:nil
