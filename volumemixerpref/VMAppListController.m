@@ -114,6 +114,16 @@ static UIImage *VMAppIconImage(NSString *bundleID, id proxy){
 
     _selected = [_defaults arrayForKey:_targetKey] ? [[_defaults arrayForKey:_targetKey] mutableCopy] : [NSMutableArray new];
 
+    _apps = [self vm_loadApps];
+
+    self.title = VMNSLocalizedString(@"CHOOSE_ENABLED_APP");
+
+    [super viewDidLoad];
+
+    [self vm_setupSearchBar];
+}
+
+- (NSArray *)vm_loadApps {
     Class LSClass = objc_getClass("LSApplicationWorkspace");
     id workspace = LSClass ? [LSClass defaultWorkspace] : nil;
     // deviceApplications returns the real installed apps and omits the hundreds
@@ -181,13 +191,7 @@ static UIImage *VMAppIconImage(NSString *bundleID, id proxy){
     [list sortUsingComparator:^NSComparisonResult(id a, id b){
         return [[a valueForKey:@"localizedName"] compare:[b valueForKey:@"localizedName"] options:NSCaseInsensitiveSearch];
     }];
-    _apps = list;
-
-    self.title = VMNSLocalizedString(@"CHOOSE_ENABLED_APP");
-
-    [super viewDidLoad];
-
-    [self vm_setupSearchBar];
+    return list;
 }
 
 - (void)vm_setupSearchBar {
@@ -204,6 +208,13 @@ static UIImage *VMAppIconImage(NSString *bundleID, id proxy){
     NSString *text = searchController.searchBar.text;
     _searchText = [text length] ? text : nil;
     _specifiers = nil;
+    // An empty picker is suspicious (LaunchServices may have handed us an empty
+    // snapshot when the app opened); rebuild it once per visit instead of
+    // leaving the user with a blank list and no way to enable anything.
+    if(![_apps count] && ![text length]){
+        _apps = [self vm_loadApps];
+        _specifiers = nil;
+    }
     [self reloadSpecifiers];
 }
 
@@ -255,7 +266,8 @@ static UIImage *VMAppIconImage(NSString *bundleID, id proxy){
     if(![bundleID length]){
         return;
     }
-    if([value boolValue]){
+    BOOL enabled = [value boolValue];
+    if(enabled){
         if(![_selected containsObject:bundleID]){
             [_selected addObject:bundleID];
         }
@@ -265,6 +277,33 @@ static UIImage *VMAppIconImage(NSString *bundleID, id proxy){
     }
     [_defaults setObject:_selected forKey:_targetKey];
     [_defaults synchronize];
+
+    // The tweak re-announces apps and SpringBoard rewrites per-app volumes, so
+    // the on-disk list can change underneath this snapshot while the picker is
+    // open. Merge those in (only this row's membership is ours to decide) so
+    // saving one app never disables another.
+    NSArray *disk = [_defaults arrayForKey:_targetKey];
+    if([disk isKindOfClass:[NSArray class]]){
+        BOOL changed = NO;
+        for(NSString *bid in disk){
+            if([bid isEqualToString:bundleID] || [_selected containsObject:bid]){
+                continue;
+            }
+            [_selected addObject:bid];
+            changed = YES;
+        }
+        for(NSString *bid in [_selected copy]){
+            if([bid isEqualToString:bundleID] || [disk containsObject:bid]){
+                continue;
+            }
+            [_selected removeObject:bid];
+            changed = YES;
+        }
+        if(changed){
+            [_defaults setObject:_selected forKey:_targetKey];
+            [_defaults synchronize];
+        }
+    }
     notify_post("com.brend0n.volumemixer/loadPref");
 }
 

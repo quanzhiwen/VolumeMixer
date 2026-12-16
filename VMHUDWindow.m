@@ -61,7 +61,7 @@ static VMHUDWindow *sharedWindow;
 }
 - (void)showWindow {
     if(!_showsOnLockScreen && [[objc_getClass("SBLockScreenManager") sharedInstance] isUILocked]) return;
-    [self.rootViewController performSelector:@selector(reloadRunningApp)];
+    [self.rootViewController performSelector:@selector(reloadRegisteredApps)];
     [UIView animateWithDuration:0.5
                           delay:0
                         options:UIViewAnimationOptionAllowUserInteraction

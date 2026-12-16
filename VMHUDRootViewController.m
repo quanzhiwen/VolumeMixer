@@ -16,6 +16,9 @@
 
 @end
 
+// TweakSB.xm: finds a configured app's process when its announcement was lost.
+static pid_t VMRunningPidForBundle(NSString *bundleID);
+
 #define kSliderAndIconInterval 12.
 #define kCollectionViewItemInset 10.
 #define kHudWidth 47.
@@ -35,6 +38,7 @@
     NSMutableArray<NSString *> *_bundleIDs;
     NSMutableArray<NSNumber *> *_pids;
     NSMutableArray<NSNumber *> *_runningAppIndexes;
+    NSTimer *_vmReconcileTimer;
 }
 - (instancetype)init {
     self = [super init];
@@ -126,6 +130,7 @@
             int error = kill(pid, 0);
             if(error) [self removeDataAtIndex:i];
         }
+        [self vm_addMissingConfiguredApps];
         if(_isHideInactiveApps) {
             NSMutableArray *runningAppIndexes = [NSMutableArray new];
             int i = 0;
@@ -142,6 +147,33 @@
     if(NSThread.isMainThread) blockForMain();
     else {
         dispatch_async(dispatch_get_main_queue(), blockForMain);
+    }
+}
+
+// Keep the panel showing every configured app that is alive. Entries for dead
+// pids are dropped by reloadRunningApp; this adds back apps whose registration
+// notification never reached SpringBoard (e.g. the app started before a
+// respring, or it was launched right before the panel opened) by locating their
+// process and registering it here.
+- (void)vm_addMissingConfiguredApps {
+    NSArray *configured = [g_defaults arrayForKey:kPrefAppsKey];
+    if(![configured count]){
+        return;
+    }
+    for(NSString *bundleID in configured){
+        if(![bundleID isKindOfClass:NSString.class] || [_bundleIDs containsObject:bundleID]){
+            continue;
+        }
+        pid_t pid = VMRunningPidForBundle(bundleID);
+        if(pid > 0){
+            [self addAppIfMissing:bundleID pid:@(pid)];
+        }
+    }
+    if([g_defaults boolForKey:kPrefWebEnabledKey] && ![_bundleIDs containsObject:kWebKitBundleId]){
+        pid_t pid = VMRunningPidForBundle(@"com.apple.WebKit.WebContent");
+        if(pid > 0){
+            [self addAppIfMissing:kWebKitBundleId pid:@(pid)];
+        }
     }
 }
 
@@ -258,12 +290,30 @@
 }
 - (void)reloadRegisteredApps {
     // Ask every running enabled app to re-announce itself; they respond through
-    // the "register" notification handled in initServer.
-    [[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"com.brend0n.volumemixer/queryRunning"
-                                                                   object:nil
-                                                                 userInfo:nil
-                                                       deliverImmediately:YES];
+    // the "register" notification handled in initServer. Apps keep announcing on
+    // their own; this only shortens the wait for the ones that are mid-launch.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"com.brend0n.volumemixer/queryRunning"
+                                                                       object:nil
+                                                                     userInfo:nil
+                                                           deliverImmediately:YES];
+    });
     [self reloadRunningApp];
+    // The panel stays visible for a while: keep the entries in sync with the
+    // process table until it is dismissed, so an app that starts, quits or gets
+    // lost mid-session appears/disappears without needing a reopen.
+    if(!_vmReconcileTimer){
+        __weak typeof(self) weakSelf = self;
+        _vmReconcileTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer){
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if(!strongSelf || !strongSelf.view.window){
+                [timer invalidate];
+                strongSelf->_vmReconcileTimer = nil;
+                return;
+            }
+            [strongSelf reloadRunningApp];
+        }];
+    }
 }
 - (void)addAppIfMissing:(NSString *)bundleID pid:(NSNumber *)pid {
     if(![bundleID length] || !pid) return;

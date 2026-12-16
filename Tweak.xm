@@ -381,9 +381,11 @@ static void setScale(double curScale){
 }
 
 static void registerApp(){
+    static NSString *configuredBundleID = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
+        configuredBundleID = [bundleID copy];
         NSDistributedNotificationCenter *dnc = NSDistributedNotificationCenter.defaultCenter;
 
         // Announce this running app to SpringBoard. Distributed notifications
@@ -399,21 +401,38 @@ static void registerApp(){
                              userInfo:info
                    deliverImmediately:YES];
         } copy];
-        publish();
+
+        // SpringBoard discards apps whose pid is gone, so a long-lived app
+        // process (a game resumed from the background, a music app running for
+        // hours) re-announces itself every few seconds and is back on the panel
+        // within one beat after any SpringBoard repair. The timer lives on a
+        // dedicated thread: deliverImmediately posts synchronously, so a main-
+        // queue NSTimer would deadlock (SpringBoard broadcast handlers block the
+        // main thread while they ask the app to re-announce).
+        [NSThread detachNewThreadWithBlock:^{
+            while(1){
+                @autoreleasepool {
+                    publish();
+                }
+                [NSThread sleepForTimeInterval:3.0];
+            }
+        }];
 
         // SpringBoard broadcasts this when it (re)builds the panel so apps that
         // were already running re-announce themselves.
         [dnc addObserverForName:@"com.brend0n.volumemixer/queryRunning"
                          object:nil
-                        queue:NSOperationQueue.mainQueue
+                        queue:nil
                    usingBlock:^(__unused NSNotification *note){
             publish();
         }];
 
-        // Per-app volume changes addressed to this bundle.
+        // Per-app volume changes addressed to this bundle. Not on the main queue:
+        // the mixer posts right after writing the scale to the defaults, so a
+        // main-thread hop would replay the just-committed value over the change.
         [dnc addObserverForName:@"com.brend0n.volumemixer/setVolume"
                          object:nil
-                        queue:NSOperationQueue.mainQueue
+                        queue:nil
                    usingBlock:^(NSNotification *note){
             if(![note.userInfo[@"bundleID"] isEqualToString:bundleID]){
                 return;
@@ -424,13 +443,32 @@ static void registerApp(){
             }
         }];
     });
+
+    // A second registration for the same process is a subscribable app whose
+    // WebContent process plays web audio; it is represented by the WebKit entry.
+    NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
+    if(![bundleID isEqualToString:kWebKitBundleId] && ![bundleID isEqualToString:configuredBundleID]){
+        return;
+    }
+    NSDistributedNotificationCenter *dnc = NSDistributedNotificationCenter.defaultCenter;
+    NSDictionary *info = @{ @"bundleID": bundleID,
+                            @"pid": @(NSProcessInfo.processInfo.processIdentifier) };
+    [dnc postNotificationName:@"com.brend0n.volumemixer/register"
+                       object:nil
+                     userInfo:info
+           deliverImmediately:YES];
 }
 
 #pragma mark ctor
 %ctor{
+    // Subscribe and announce before the audio hooks are installed: an app that
+    // starts playing before the (heavy) hook setup finishes would otherwise be
+    // missing from the panel until its next track.
     if(!isEnabledApp()){
         return;
     }
+    registerApp();
+    initScale();
     NSLog(@"ctor: VolumeMixer");
 
     void *AudioToolbox = dlopen("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox", RTLD_LAZY);
@@ -442,10 +480,6 @@ static void registerApp(){
     dlclose(AudioToolbox);
 
     %init(app, AVSampleBufferAudioRenderer = objc_getClass("AVSampleBufferAudioRenderer"), AudioQueueStartUnified = AudioQueueStartUnified, AudioServicesPlaySystemSoundWithOptions = AudioServicesPlaySystemSoundWithOptions);
-    if(![NSBundle.mainBundle.bundleIdentifier isEqualToString:kWebKitBundleId]) {
-        registerApp();
-    }
-    initScale();
     hookInfos = [NSMutableDictionary new];
 
     loadPref();

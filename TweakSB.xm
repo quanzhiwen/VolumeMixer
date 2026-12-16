@@ -2,12 +2,18 @@
 #import "VMHUDRootViewController.h"
 #import <notify.h>
 #import <theos/IOSMacros.h>
+#import <objc/runtime.h>
 #import "TweakSB.h"
 #import <sys/socket.h>
 #import <netinet/in.h>
 #import <arpa/inet.h>
 #import <unistd.h>
 #import <string.h>
+
+@interface FBProcessManager : NSObject
++ (instancetype)sharedInstance;
+- (NSArray *)allProcesses;
+@end
 
 @interface AXPassthroughWindow : UIWindow
 + (id)sharedInstance;
@@ -20,6 +26,34 @@ VMHUDRootViewController *rootViewController = nil;
 static BOOL byVolumeButton = NO;
 
 static void VMStartURLServer(void);
+
+static pid_t VMRunningPidForBundle(NSString *bundleID){
+    if(![bundleID length]){
+        return 0;
+    }
+    // The tweak announces every configured app from its ctor (and re-announces
+    // periodically), which is what fills the registry. This scan is only a
+    // safety net for a lost announcement; it is slow on big devices, so it is
+    // not the main path.
+    NSString *prefix = [bundleID stringByAppendingString:@"."];
+    __block pid_t found = 0;
+    @try {
+        id tracker = objc_getClass("FBProcessManager") ? [objc_getClass("FBProcessManager") sharedInstance] : nil;
+        if(!tracker){
+            return 0;
+        }
+        [[tracker allProcesses] enumerateObjectsUsingBlock:^(id proc, NSUInteger idx, BOOL *stop){
+            @try {
+                NSString *name = [proc valueForKey:@"name"];
+                if([name isEqualToString:bundleID] || [name hasPrefix:prefix]){
+                    found = [[proc valueForKey:@"pid"] intValue];
+                    *stop = YES;
+                }
+            } @catch (__unused NSException *e) {}
+        }];
+    } @catch (__unused NSException *e) {}
+    return found;
+}
 
 static void loadPref(){
     byVolumeButton = [g_defaults objectForKey:kPrefByVolumeButtonKey] ? [g_defaults boolForKey:kPrefByVolumeButtonKey] : NO;

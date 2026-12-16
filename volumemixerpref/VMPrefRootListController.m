@@ -85,6 +85,9 @@ extern UIApplication *UIApp;
   for(NSString *key in kAllPrefKeys){
     [_defaults removeObjectForKey:key];
   }
+  // Remove on disk too: the enabled-app list is kept in sync by comparing the
+  // on-disk plist, so a cached write would resurrect it.
+  [_defaults synchronize];
   [self reloadSpecifiers];
   notify_post("com.brend0n.volumemixer/loadPref");
 }
@@ -108,6 +111,7 @@ extern UIApplication *UIApp;
   if([_old_prefs[@"apps"] containsObject:kWebKitBundleId]){
     [_defaults setObject:@YES forKey:kPrefWebEnabledKey];
   }
+  [_defaults synchronize];
   [self reloadSpecifiers];
   notify_post("com.brend0n.volumemixer/loadPref");
 }
